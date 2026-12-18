@@ -16,20 +16,47 @@
   </header>
   <p>質問と検索された資料を外部APIへ送信します。</p>
 
-  <section>
-    <h2>会話</h2>
-    <ul id="messages"></ul>
-  </section>
-
-  <form id="chat-form">
+  <form id="question-form">
     <label for="question">質問</label>
     <textarea id="question" maxlength="500" required rows="3" placeholder="SQLインジェクションとは何ですか？"></textarea>
     <div class="buttons">
       <button id="send-button" type="submit">送信</button>
-      <button id="reset-button" type="button" class="secondary">会話をリセット</button>
     </div>
   </form>
   <p id="status" role="status" aria-live="polite"></p>
+
+  <section>
+    <h2>回答</h2>
+    <p id="answer"></p>
+  </section>
+
+  <section>
+    <h2>検索キーワード</h2>
+    <p id="keywords">-</p>
+  </section>
+
+  <section>
+    <h2>参照した資料</h2>
+    <ul id="sources"></ul>
+  </section>
+
+  <hr>
+
+  <section>
+    <h2>学習進捗（AI操作・SQLite）</h2>
+    <form id="progress-form">
+      <label for="progress-question">進捗の相談・追加・完了</label>
+      <textarea id="progress-question" maxlength="500" required rows="2" placeholder="未完了のタスクを教えて / ネットワーク復習を追加して / ID 4を完了にして"></textarea>
+      <div class="buttons">
+        <button id="progress-send-button" type="submit">進捗を送信</button>
+        <button id="progress-reload-button" type="button">一覧を更新</button>
+      </div>
+    </form>
+    <p id="progress-status" role="status" aria-live="polite"></p>
+    <p id="progress-answer"></p>
+    <h3>タスク一覧</h3>
+    <ul id="progress-tasks"></ul>
+  </section>
 
   <footer>教材用です。個人情報や秘密情報を入力しないでください。</footer>
 </main>

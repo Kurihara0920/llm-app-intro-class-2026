@@ -1,4 +1,3 @@
-// 画面の部品を、HTMLのidで取り出しておく。
 const form = document.getElementById('question-form');
 const questionInput = document.getElementById('question');
 const button = document.getElementById('send-button');
@@ -7,9 +6,16 @@ const answerArea = document.getElementById('answer');
 const keywordsArea = document.getElementById('keywords');
 const sourcesList = document.getElementById('sources');
 
-// LLMに渡した資料を一覧で表示する。
+const progressForm = document.getElementById('progress-form');
+const progressInput = document.getElementById('progress-question');
+const progressButton = document.getElementById('progress-send-button');
+const progressReloadButton = document.getElementById('progress-reload-button');
+const progressStatus = document.getElementById('progress-status');
+const progressAnswer = document.getElementById('progress-answer');
+const progressTasksList = document.getElementById('progress-tasks');
+
 function showSources(sources) {
-  sourcesList.replaceChildren(); // 前回の表示を消す
+  sourcesList.replaceChildren();
   for (const source of sources) {
     const item = document.createElement('li');
 
@@ -29,9 +35,29 @@ function showSources(sources) {
   }
 }
 
-// 「質問する」ボタンを押したときの処理。
+function showTasks(tasks) {
+  progressTasksList.replaceChildren();
+  for (const t of tasks) {
+    const item = document.createElement('li');
+    item.textContent = (t.done ? '[完了] ' : '[未完了] ') + '#' + t.id + ' ' + t.task;
+    progressTasksList.appendChild(item);
+  }
+}
+
+async function loadTasks() {
+  try {
+    const res = await fetch('/api/progress/tasks?status=all');
+    const data = await res.json();
+    if (res.ok) {
+      showTasks(data.tasks || []);
+    }
+  } catch (_) {
+    // 初期表示時の失敗は無視
+  }
+}
+
 async function askQuestion(event) {
-  event.preventDefault(); // フォーム送信でページが再読み込みされるのを止める
+  event.preventDefault();
 
   const question = questionInput.value.trim();
   if (question === '') {
@@ -39,7 +65,6 @@ async function askQuestion(event) {
     return;
   }
 
-  // 前回の結果を消し、ボタンを押せないようにする。
   button.disabled = true;
   statusText.textContent = '調べています…';
   answerArea.textContent = '';
@@ -47,7 +72,6 @@ async function askQuestion(event) {
   showSources([]);
 
   try {
-    // サーバーに質問を送る。
     const response = await fetch('/api/ask', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
@@ -56,7 +80,6 @@ async function askQuestion(event) {
     const data = await response.json();
 
     if (!response.ok) {
-      // サーバーが返したエラーの説明を表示する。
       let message = '入力内容を確認してください。';
       if (typeof data.detail === 'string') {
         message = data.detail;
@@ -64,7 +87,6 @@ async function askQuestion(event) {
       throw new Error(message);
     }
 
-    // textContentを使い、LLMの出力をHTMLとして実行しない。
     answerArea.textContent = data.answer;
     keywordsArea.textContent = data.keywords.join('、');
     showSources(data.sources);
@@ -76,4 +98,42 @@ async function askQuestion(event) {
   }
 }
 
+async function askProgress(event) {
+  event.preventDefault();
+
+  const question = progressInput.value.trim();
+  if (question === '') {
+    progressStatus.textContent = '入力してください。';
+    return;
+  }
+
+  progressButton.disabled = true;
+  progressStatus.textContent = '処理中…';
+  progressAnswer.textContent = '';
+
+  try {
+    const response = await fetch('/api/progress/ask', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({question: question})
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(typeof data.detail === 'string' ? data.detail : 'エラーが発生しました。');
+    }
+
+    progressAnswer.textContent = data.answer;
+    progressStatus.textContent = '完了（入力' + data.input_tokens + '・出力' + data.output_tokens + '）';
+    await loadTasks();
+  } catch (error) {
+    progressStatus.textContent = error.message;
+  } finally {
+    progressButton.disabled = false;
+  }
+}
+
 form.addEventListener('submit', askQuestion);
+progressForm.addEventListener('submit', askProgress);
+progressReloadButton.addEventListener('click', loadTasks);
+loadTasks();
